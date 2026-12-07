@@ -347,6 +347,14 @@ function drawRock(
   ctx.restore()
 }
 
+let zoomGoal = 1
+let wakeGalaxy: (() => void) | null = null
+
+export function setGalaxyZoom(next: number) {
+  zoomGoal = next
+  wakeGalaxy?.()
+}
+
 export function startGalaxy(canvas: HTMLCanvasElement) {
   const context = canvas.getContext('2d', { alpha: false })
   if (!context) return () => {}
@@ -361,6 +369,7 @@ export function startGalaxy(canvas: HTMLCanvasElement) {
   let width = 0
   let height = 0
   let spin = 0.4
+  let zoom = zoomGoal
   let raf = 0
   let last = performance.now()
   const pointer = { x: 0, y: 0 }
@@ -524,10 +533,18 @@ export function startGalaxy(canvas: HTMLCanvasElement) {
       for (const rock of rocks) stepRock(rock, dt, width, rand)
     }
 
+    const zooming = Math.abs(zoomGoal - zoom) > 0.004
+    if (reduce.matches) zoom = zoomGoal
+    else if (zooming) zoom += (zoomGoal - zoom) * (1 - Math.exp(-dt * 0.42))
+
     const cx = width / 2 + pointer.x * 22
     const cy = height * 0.45 + pointer.y * 14
 
     drawBackground()
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.scale(zoom, zoom)
+    ctx.translate(-cx, -cy)
     drawClouds(cx, cy)
     drawStars(0, 0.5)
     for (const rock of rocks) {
@@ -538,9 +555,12 @@ export function startGalaxy(canvas: HTMLCanvasElement) {
     for (const rock of rocks) {
       if (rock.layer === 'front') drawRock(ctx, rock, width, height, cx, cy, pointer.x, pointer.y, now / 1000)
     }
+    ctx.restore()
     drawVignette()
 
-    if (!reduce.matches) raf = requestAnimationFrame(frame)
+    const stillMoving = !reduce.matches || Math.abs(zoomGoal - zoom) > 0.004
+    if (stillMoving) raf = requestAnimationFrame(frame)
+    else raf = 0
   }
 
   const onPointer = (event: PointerEvent) => {
@@ -567,15 +587,24 @@ export function startGalaxy(canvas: HTMLCanvasElement) {
     }
   }
 
+  const wake = () => {
+    if (raf === 0) {
+      last = performance.now()
+      raf = requestAnimationFrame(frame)
+    }
+  }
+
   window.addEventListener('pointermove', onPointer)
   canvas.addEventListener('pointerleave', onPointerLeave)
   document.addEventListener('visibilitychange', onVisibility)
+  wakeGalaxy = wake
 
   last = performance.now()
   raf = requestAnimationFrame(frame)
 
   return () => {
     cancelAnimationFrame(raf)
+    if (wakeGalaxy === wake) wakeGalaxy = null
     window.removeEventListener('pointermove', onPointer)
     canvas.removeEventListener('pointerleave', onPointerLeave)
     document.removeEventListener('visibilitychange', onVisibility)

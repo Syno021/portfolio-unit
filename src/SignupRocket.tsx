@@ -57,7 +57,7 @@ function flightSample(amount: number) {
   }
 }
 
-function SignupRocket() {
+function SignupRocket({ onSignedIn, hidden = false }: { onSignedIn: () => void; hidden?: boolean }) {
   const titleId = useId()
   const nameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
@@ -65,7 +65,7 @@ function SignupRocket() {
   const [open, setOpen] = useState(false)
   const [phase, setPhase] = useState<'waiting' | 'flying' | 'settled'>(prefersStill ? 'settled' : 'waiting')
   const [flyerNode, setFlyerNode] = useState<HTMLImageElement | null>(null)
-  const [showTip, setShowTip] = useState(false)
+  const [showTip, setShowTip] = useState(prefersStill)
   const [mode, setMode] = useState<Mode>('sign-up')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -97,12 +97,7 @@ function SignupRocket() {
   }, [showTip])
 
   useEffect(() => {
-    if (prefersStill) {
-      setPhase('settled')
-      setShowTip(true)
-      return
-    }
-    if (!flyerNode) return
+    if (prefersStill || !flyerNode) return
 
     let stopped = false
     let finished = false
@@ -200,7 +195,8 @@ function SignupRocket() {
         return
       }
       if (data.session) {
-        setMessage('You are signed up.')
+        setOpen(false)
+        onSignedIn()
         return
       }
       setMessage('Check your email to confirm the account. Your profile can wait.')
@@ -216,7 +212,8 @@ function SignupRocket() {
       setError(signInError.message)
       return
     }
-    setMessage('Signed in.')
+    setOpen(false)
+    onSignedIn()
   }
 
   async function signOut() {
@@ -231,7 +228,7 @@ function SignupRocket() {
 
   return (
     <div
-      className={`rocket-dock${open ? ' is-open' : ''}${phase === 'flying' ? ' is-flying' : ''}${phase === 'settled' ? ' is-settled' : ''}`}
+      className={`rocket-dock${hidden ? ' is-hidden' : ''}${open ? ' is-open' : ''}${phase === 'flying' ? ' is-flying' : ''}${phase === 'settled' ? ' is-settled' : ''}`}
     >
       {open && (
         <section
@@ -240,7 +237,7 @@ function SignupRocket() {
           aria-modal="false"
           aria-labelledby={titleId}
         >
-          <p className="rocket-kicker">testvite</p>
+          <p className="rocket-kicker">Careers IT</p>
           <h2 id={titleId}>{sessionEmail ? 'You are in' : mode === 'sign-up' ? 'Create account' : 'Sign in'}</h2>
           {sessionEmail ? (
             <div className="rocket-signed-in">
@@ -248,6 +245,16 @@ function SignupRocket() {
                 Signed in as <strong>{sessionEmail}</strong>
               </p>
               {error && <p className="rocket-error">{error}</p>}
+              <button
+                type="button"
+                className="rocket-submit"
+                onClick={() => {
+                  setOpen(false)
+                  onSignedIn()
+                }}
+              >
+                Enter community
+              </button>
               <button type="button" className="rocket-submit" onClick={signOut} disabled={working}>
                 {working ? 'Signing out…' : 'Sign out'}
               </button>
@@ -336,7 +343,7 @@ function SignupRocket() {
           <img src={rocketUrl} alt="" draggable={false} />
         </button>
       </div>
-      {phase !== 'settled' &&
+      {!hidden && phase !== 'settled' &&
         createPortal(
           <img
             ref={setFlyerNode}

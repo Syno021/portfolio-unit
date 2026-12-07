@@ -1,3 +1,7 @@
+.rocket-dock.is-hidden {
+  visibility: hidden;
+}
+
 .rocket-dock {
   position: fixed;
   z-index: 30;
@@ -116,9 +120,15 @@
   color: #08060d;
 }
 
+.rocket-signed-in {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .rocket-note,
 .rocket-signed-in p {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 14px;
   line-height: 1.4;
 }
