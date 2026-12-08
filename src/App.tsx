@@ -4,6 +4,7 @@ import { supabase } from './supabase.ts'
 import SignupRocket from './SignupRocket.tsx'
 import Smoke from './Smoke.tsx'
 import Community from './pages/Community.tsx'
+import AboutCareers from './pages/AboutCareers.tsx'
 import './App.css'
 
 function App() {
@@ -11,6 +12,13 @@ function App() {
   const [booting, setBooting] = useState(supabase !== null)
   const [view, setView] = useState<'home' | 'community'>('home')
   const [smoke, setSmoke] = useState(false)
+  const [showAbout, setShowAbout] = useState(() => window.location.hash === '#about-careers-it')
+
+  useEffect(() => {
+    const updatePage = () => setShowAbout(window.location.hash === '#about-careers-it')
+    window.addEventListener('hashchange', updatePage)
+    return () => window.removeEventListener('hashchange', updatePage)
+  }, [])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -44,7 +52,7 @@ function App() {
     setView('community')
   }, [])
 
-  const showHome = !booting && view === 'home'
+  const showHome = !showAbout && !booting && view === 'home'
 
   return (
     <main className="space">
@@ -57,7 +65,8 @@ function App() {
       )}
       {showHome && <SignupRocket onSignedIn={enterCommunity} hidden={smoke} />}
       {smoke && <Smoke onDone={finishSmoke} />}
-      {!booting && view === 'community' && !smoke && <Community onHome={() => setView('home')} />}
+      {showAbout && <AboutCareers />}
+      {!showAbout && !booting && view === 'community' && !smoke && <Community onHome={() => setView('home')} />}
     </main>
   )
 }

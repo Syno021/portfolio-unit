@@ -26,7 +26,13 @@ import {
 } from '../communityApi.ts'
 import './Community.css'
 
-type Group = 'staff' | 'students'
+const groups = [
+  { value: 'all', label: 'All' },
+  { value: 'staff', label: 'Staff' },
+  { value: 'students', label: 'Students' },
+] as const
+
+type Group = (typeof groups)[number]['value']
 
 const emptyDraft: ActivityDraft = {
   kind: 'study',
@@ -51,7 +57,8 @@ function Community({ onHome }: { onHome: () => void }) {
   const [me, setMe] = useState<Person | null>(null)
   const [likes, setLikes] = useState<{ profile_id: number; liker_id: number }[]>([])
   const [pending, setPending] = useState<PendingStaff[]>([])
-  const [group, setGroup] = useState<Group | null>(null)
+  const [group, setGroup] = useState<Group>('all')
+  const [menuOpen, setMenuOpen] = useState(false)
   const [selected, setSelected] = useState<Person | null>(null)
   const [detail, setDetail] = useState<ProfileDetail | null>(null)
   const [editing, setEditing] = useState(false)
@@ -65,6 +72,7 @@ function Community({ onHome }: { onHome: () => void }) {
   const [privateForm, setPrivateForm] = useState(emptyPrivate)
   const [closing, setClosing] = useState(false)
   const closeTimer = useRef(0)
+  const menuButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     return () => {
@@ -186,6 +194,7 @@ function Community({ onHome }: { onHome: () => void }) {
 
   const visible = people.filter((person) => {
     if (me && person.id === me.id) return false
+    if (group === 'all') return true
     const staff = person.account_role === 'staff' && person.staff_status === 'approved'
     return group === 'staff' ? staff : !staff
   })
@@ -199,24 +208,42 @@ function Community({ onHome }: { onHome: () => void }) {
     <section className={`community${selected ? ' is-profile' : ''}`}>
       {!selected && (
       <div className="community-inner">
-        <header className="community-hero">
+        <header className="community-hero" onKeyDown={(event) => {
+          if (event.key === 'Escape' && menuOpen) {
+            setMenuOpen(false)
+            menuButton.current?.focus()
+          }
+        }}>
           <div>
             <h1>Careers IT</h1>
             <p>this is a student project done by software engineering students</p>
           </div>
-          <div className="community-actions">
-            {me && (
-              <button type="button" onClick={() => openPerson(me, true)}>
-                Edit your profile
-              </button>
-            )}
+          <button
+            ref={menuButton}
+            type="button"
+            className="community-menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="community-navigation"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            Menu
+          </button>
+          <nav id="community-navigation" className="community-actions" aria-label="Community navigation" data-open={menuOpen}>
             <button type="button" onClick={onHome}>
               Home
             </button>
+            {me && (
+              <button type="button" onClick={() => {
+                setMenuOpen(false)
+                void openPerson(me, true)
+              }}>
+                Profile
+              </button>
+            )}
             <button type="button" onClick={signOut}>
               Sign out
             </button>
-          </div>
+          </nav>
         </header>
 
         {me?.is_creator && pending.length > 0 && (
@@ -261,26 +288,18 @@ function Community({ onHome }: { onHome: () => void }) {
           </section>
         )}
 
-        <div className="community-choices">
-          <button type="button" className={group === 'staff' ? 'is-selected' : ''} aria-pressed={group === 'staff'} onClick={() => setGroup('staff')}>
-            Meet our staff
-            <span>Approved people who guide the community.</span>
-          </button>
-          <button
-            type="button"
-            className={group === 'students' ? 'is-selected' : ''}
-            aria-pressed={group === 'students'}
-            onClick={() => setGroup('students')}
-          >
-            Meet our students
-            <span>People learning software engineering.</span>
-          </button>
+        <div className="community-choices" role="group" aria-label="Filter people">
+          {groups.map(({ value, label }) => (
+            <button key={value} type="button" aria-pressed={group === value} onClick={() => setGroup(value)}>
+              {label}
+            </button>
+          ))}
         </div>
 
         {error && <p className="community-error">{error}</p>}
         {loading && <p className="community-status">Gathering the community…</p>}
 
-        {group && !loading && (
+        {!loading && (
           <section>
             <h2>People you may know</h2>
             {visible.length === 0 ? (

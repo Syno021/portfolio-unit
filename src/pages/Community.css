@@ -21,7 +21,7 @@
   display: flex;
   justify-content: space-between;
   gap: 20px;
-  align-items: flex-end;
+  align-items: flex-start;
   padding: 12px 8px 8px;
   background: radial-gradient(ellipse at left, rgba(16, 14, 22, 0.72), rgba(16, 14, 22, 0) 70%);
 }
@@ -51,57 +51,19 @@
 }
 
 .community-actions {
-  flex-wrap: wrap;
   justify-content: flex-end;
+  white-space: nowrap;
 }
 
-.community button,
-.stack-form button {
-  border: 1px solid rgba(192, 132, 252, 0.45);
-  border-radius: 999px;
-  padding: 8px 14px;
-  background: rgba(16, 14, 22, 0.55);
-  color: #f3f4f6;
-  font: inherit;
-  cursor: pointer;
-}
-
-.community button:hover,
-.stack-form button:hover {
-  border-color: #47bfff;
+.community-menu-toggle {
+  display: none;
 }
 
 .community-choices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin: 28px 0;
-}
-
-.community-choices button {
-  min-height: 148px;
-  padding: 26px 22px;
-  border-radius: 24px;
-  border: 1px solid rgba(192, 132, 252, 0.35);
-  background: rgba(16, 14, 22, 0.58);
-  box-shadow: 0 16px 40px rgba(8, 6, 13, 0.28);
-  backdrop-filter: blur(16px);
-  text-align: left;
-  font-size: clamp(26px, 4vw, 36px);
-  letter-spacing: -0.04em;
-}
-
-.community-choices button span {
-  display: block;
-  margin-top: 10px;
-  color: #9ca3af;
-  font-size: 15px;
-  letter-spacing: 0;
-}
-
-.community-choices button.is-selected {
-  border-color: #47bfff;
-  box-shadow: 0 0 32px rgba(71, 191, 255, 0.2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
 }
 
 .community h2,
@@ -612,8 +574,15 @@
     padding-top: max(18px, env(safe-area-inset-top));
   }
 
-  .community-hero,
-  .community-choices,
+  .community-hero {
+    position: relative;
+  }
+
+  .community-menu-toggle {
+    display: block;
+    min-height: 44px;
+  }
+
   .approval li,
   .timeline li,
   .profile-hero-actions {
@@ -622,22 +591,29 @@
     align-items: stretch;
   }
 
-  .community-choices,
   .profile-bento,
   .profile-edit {
     grid-template-columns: 1fr;
   }
 
-  .community-choices button {
-    min-height: 112px;
-    font-size: 28px;
+  .community-actions {
+    display: none;
+    position: absolute;
+    z-index: 1;
+    inset: 64px 8px auto auto;
+    flex-direction: column;
+    padding: 10px;
+    border: 1px solid rgba(192, 132, 252, 0.45);
+    border-radius: 18px;
+    background: #16171d;
   }
 
-  .community-actions {
-    justify-content: flex-start;
+  .community-actions[data-open='true'] {
+    display: flex;
   }
 
   .community-actions button,
+  .community-choices button,
   .profile-back,
   .profile-hero-actions button,
   .approval button {
@@ -707,7 +683,14 @@
   }
 
   .people-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .community .person-card {
+    min-height: 0;
+    padding: 12px;
+    overflow-wrap: anywhere;
   }
 }
 

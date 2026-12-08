@@ -111,3 +111,32 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+:where(.pill-button, .community button, .rocket-submit) {
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: rgba(16, 14, 22, 0.75);
+  color: #f3f4f6;
+  font: inherit;
+  cursor: pointer;
+}
+
+a.pill-button {
+  display: inline-block;
+  text-decoration: none;
+}
+
+:is(.pill-button, .community button, .rocket-submit):hover {
+  border-color: #47bfff;
+}
+
+:where(.pill-button, .community button, .rocket-submit):focus-visible {
+  outline: 2px solid #47bfff;
+  outline-offset: 2px;
+}
+
+:where(.pill-button, .community button)[aria-pressed='true'] {
+  border-color: #47bfff;
+  background: rgba(71, 191, 255, 0.18);
+}

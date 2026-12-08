@@ -28,10 +28,10 @@ export default function Smoke({ onDone }: SmokeProps) {
       return () => window.clearTimeout(timer)
     }
 
-    const puffs = Array.from({ length: 56 }, (_, index) => ({
+    const puffs = Array.from({ length: 76 }, (_, index) => ({
       angle: Math.random() * Math.PI * 2,
       drift: 0.35 + Math.random() * 0.9,
-      size: 0.08 + Math.random() * 0.22,
+      size: 0.11 + Math.random() * 0.24,
       lag: Math.random() * 0.18,
       tint: index % 4,
     }))
@@ -44,13 +44,10 @@ export default function Smoke({ onDone }: SmokeProps) {
       const ratio = Math.min(window.devicePixelRatio || 1, 2)
       canvas.width = Math.floor(window.innerWidth * ratio)
       canvas.height = Math.floor(window.innerHeight * ratio)
-      canvas.style.width = `${window.innerWidth}px`
-      canvas.style.height = `${window.innerHeight}px`
       context.setTransform(ratio, 0, 0, ratio, 0, 0)
     }
 
     const tick = (now: number) => {
-      fit()
       const width = window.innerWidth
       const height = window.innerHeight
       const amount = Math.min(1, (now - started) / LIFE)
@@ -65,10 +62,11 @@ export default function Smoke({ onDone }: SmokeProps) {
         const y = originY + Math.sin(puff.angle) * travel * reach * 0.92
         const radius = (30 + puff.size * reach) * Math.max(0.08, local)
         const gradient = context.createRadialGradient(x, y, 0, x, y, radius)
-        const alpha = Math.sin(Math.min(1, local) * Math.PI) * 0.42
+        const alpha = Math.sin(local * Math.PI) * 0.52
         const color =
           puff.tint === 0 ? '192, 132, 252' : puff.tint === 1 ? '71, 191, 255' : puff.tint === 2 ? '238, 230, 255' : '170, 59, 255'
         gradient.addColorStop(0, `rgba(${color}, ${alpha})`)
+        gradient.addColorStop(0.45, `rgba(${color}, ${alpha * 0.7})`)
         gradient.addColorStop(1, `rgba(${color}, 0)`)
         context.fillStyle = gradient
         context.beginPath()
@@ -96,10 +94,7 @@ export default function Smoke({ onDone }: SmokeProps) {
         const nextX = nextRemain * nextRemain * startX + 2 * nextRemain * nextTravel * bendX + nextTravel * nextTravel * endX
         const nextY = nextRemain * nextRemain * startY + 2 * nextRemain * nextTravel * bendY + nextTravel * nextTravel * endY
         if (nextX !== x || nextY !== y) aim = (Math.atan2(nextY - y, nextX - x) * 180) / Math.PI - SPRITE_NOSE
-        const wobble = Math.sin(amount * Math.PI * 5) * 7
-        rocket.style.left = `${x}px`
-        rocket.style.top = `${y}px`
-        rocket.style.transform = `rotate(${aim + wobble}deg)`
+        rocket.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${aim}deg)`
       }
       if (amount < 1) {
         frame = requestAnimationFrame(tick)
@@ -112,8 +107,12 @@ export default function Smoke({ onDone }: SmokeProps) {
     }
 
     fit()
+    window.addEventListener('resize', fit)
     frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', fit)
+    }
   }, [])
 
   return (

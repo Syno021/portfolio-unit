@@ -13,14 +13,25 @@ function wrapDegrees(degrees: number) {
   return ((((degrees + 180) % 360) + 360) % 360) - 180
 }
 
+function interpolate(before: number, start: number, end: number, after: number, t: number) {
+  const startTangent = (end - before) / 2
+  const endTangent = (after - start) / 2
+  const quadratic = 3 * (end - start) - 2 * startTangent - endTangent
+  const cubic = 2 * (start - end) + startTangent + endTangent
+  return {
+    position: start + t * (startTangent + t * (quadratic + t * cubic)),
+    velocity: startTangent + t * (2 * quadratic + 3 * t * cubic),
+  }
+}
+
 function flightSample(amount: number) {
   const width = window.innerWidth
   const height = window.innerHeight
-  const size = width < 720 ? 76 : 92
-  const edge = width < 720 ? 12 : 22
+  const size = width <= 720 ? 76 : 92
+  const edge = width <= 720 ? 12 : 22
   const dock = {
     x: width - edge - size,
-    y: height - (width < 720 ? 12 : 16) - size,
+    y: height - (width <= 720 ? 12 : 16) - size,
   }
   const pad = 24
   const spanX = Math.max(1, width - pad * 2 - size)
@@ -43,17 +54,22 @@ function flightSample(amount: number) {
     at(0.3, 0.55),
     dock,
   ]
-  const paced = amount < 0.84 ? amount / 0.84 * 0.9 : 0.9 + ((amount - 0.84) / 0.16) * 0.1
   const segments = points.length - 1
-  const cursor = Math.min(0.9999, paced) * segments
+  // Slow down into the dock while keeping a continuous speed at the start of the slowdown.
+  const slowdown = Math.max(0, (amount - 0.8) / 0.2)
+  const cursor = Math.min(1, (amount - 0.1 * slowdown ** 2) / 0.9) * segments
   const index = Math.min(segments - 1, Math.floor(cursor))
   const local = cursor - index
-  const eased = local * local * (3 - 2 * local)
+  const before = points[Math.max(0, index - 1)]
   const current = points[index]
   const next = points[index + 1]
+  const after = points[Math.min(segments, index + 2)]
+  const x = interpolate(before.x, current.x, next.x, after.x, local)
+  const y = interpolate(before.y, current.y, next.y, after.y, local)
   return {
-    x: current.x + (next.x - current.x) * eased,
-    y: current.y + (next.y - current.y) * eased,
+    x: x.position,
+    y: y.position,
+    angle: (Math.atan2(y.velocity, x.velocity) * 180) / Math.PI - SPRITE_NOSE,
   }
 }
 
@@ -104,6 +120,7 @@ function SignupRocket({ onSignedIn, hidden = false }: { onSignedIn: () => void; 
     let frame = 0
     let rotation = -40
     let started = 0
+    let previous = 0
     let announced = false
 
     const finish = () => {
@@ -124,18 +141,12 @@ function SignupRocket({ onSignedIn, hidden = false }: { onSignedIn: () => void; 
       if (!started) started = now
       const amount = Math.min(1, (now - started) / FLY_MS)
       const here = flightSample(amount)
-      const ahead = flightSample(Math.min(1, amount + 0.018))
-      const dx = ahead.x - here.x
-      const dy = ahead.y - here.y
-      if (dx !== 0 || dy !== 0) {
-        const target = (Math.atan2(dy, dx) * 180) / Math.PI - SPRITE_NOSE
-        rotation += wrapDegrees(target - rotation) * 0.28
-      }
-      const wobble = Math.sin(amount * Math.PI * 9) * 8
-      flyerNode.style.left = `${here.x}px`
-      flyerNode.style.top = `${here.y}px`
-      flyerNode.style.transform = `rotate(${rotation + wobble}deg)`
-      const size = window.innerWidth < 720 ? 76 : 92
+      const settle = Math.max(0, (amount - 0.88) / 0.12)
+      const target = wrapDegrees(here.angle) * (1 - settle * settle * (3 - 2 * settle))
+      rotation = previous ? rotation + wrapDegrees(target - rotation) * (1 - Math.exp(-(now - previous) / 55)) : target
+      previous = now
+      flyerNode.style.transform = `translate3d(${here.x}px, ${here.y}px, 0) rotate(${rotation}deg)`
+      const size = window.innerWidth <= 720 ? 76 : 92
       const onScreen =
         here.x + size > 8 &&
         here.y + size > 8 &&
@@ -158,7 +169,7 @@ function SignupRocket({ onSignedIn, hidden = false }: { onSignedIn: () => void; 
       stopped = true
       cancelAnimationFrame(frame)
       if (finished) return
-      flyerNode.style.left = '-240px'
+      flyerNode.style.removeProperty('transform')
       setPhase('waiting')
     }
   }, [flyerNode, prefersStill])
@@ -239,6 +250,9 @@ function SignupRocket({ onSignedIn, hidden = false }: { onSignedIn: () => void; 
         >
           <p className="rocket-kicker">Careers IT</p>
           <h2 id={titleId}>{sessionEmail ? 'You are in' : mode === 'sign-up' ? 'Create account' : 'Sign in'}</h2>
+          <a className="rocket-submit rocket-about" href="#about-careers-it">
+            about careers IT
+          </a>
           {sessionEmail ? (
             <div className="rocket-signed-in">
               <p>
